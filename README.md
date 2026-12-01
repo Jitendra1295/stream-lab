@@ -2,7 +2,27 @@
 
 StreamLab is a local learning project for exploring Node.js memory usage, large file uploads, and HTTP byte-range video streaming.
 
-![StreamLab dashboard](screenshots/streamlab-dashboard.png)
+## Screenshots
+
+### Dashboard overview
+
+![StreamLab dashboard overview](screenshots/streamlab-dashboard.png)
+
+### Buffer memory lab
+
+![Buffer allocation lab](screenshots/buffer-memory-lab.png)
+
+### Large file upload
+
+![Large file upload form](screenshots/file-upload.png)
+
+### Uploaded files manager
+
+![Uploaded files with search, play, and download actions](screenshots/uploaded-files-manager.png)
+
+### Video player
+
+![Video player controls and browser codec compatibility notice](screenshots/video-player.png)
 
 ## Features
 
