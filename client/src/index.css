@@ -290,3 +290,13 @@ body {
     max-height: 520px;
     background: black;
 }
+
+.video-player-hint,
+.video-player-error {
+    margin-bottom: 0;
+    color: white;
+}
+
+.video-player-error {
+    color: #fecaca;
+}

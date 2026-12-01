@@ -1,6 +1,14 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { mkdir, rm, stat, readdir, readFile, writeFile } = require("node:fs/promises");
+const {
+    mkdir,
+    rm,
+    stat,
+    readdir,
+    readFile,
+    writeFile,
+    open
+} = require("node:fs/promises");
 const { randomUUID } = require("node:crypto");
 const { pipeline } = require("node:stream/promises");
 
@@ -21,6 +29,38 @@ function validateId(id) {
         const error = new Error("Invalid file ID");
         error.status = 400;
         throw error;
+    }
+}
+
+async function detectVideoMimeType(filePath) {
+    const handle = await open(filePath, "r");
+
+    try {
+        const header = Buffer.alloc(4096);
+        const { bytesRead } = await handle.read(header, 0, header.length, 0);
+
+        if (
+            bytesRead >= 8 &&
+            header.toString("ascii", 4, 8) === "ftyp"
+        ) {
+            return "video/mp4";
+        }
+
+        if (
+            bytesRead >= 4 &&
+            header[0] === 0x1a &&
+            header[1] === 0x45 &&
+            header[2] === 0xdf &&
+            header[3] === 0xa3
+        ) {
+            return header.subarray(0, bytesRead).includes("webm")
+                ? "video/webm"
+                : "video/x-matroska";
+        }
+
+        return undefined;
+    } finally {
+        await handle.close();
     }
 }
 
@@ -87,12 +127,16 @@ async function getFile(id) {
         ".mkv": "video/x-matroska"
     };
 
-    const inferredMimeType =
+    let inferredMimeType =
         metadata.originalName
             ? mimeByExtension[
                 path.extname(metadata.originalName).toLowerCase()
             ]
             : undefined;
+
+    if (!metadata.mimeType && !inferredMimeType) {
+        inferredMimeType = await detectVideoMimeType(filePath);
+    }
 
     return {
         id,

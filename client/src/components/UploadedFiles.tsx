@@ -57,6 +57,7 @@ export default function UploadedFiles({ refreshKey }: Props) {
     const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
     const [playingFile, setPlayingFile] = useState<UploadedFile | null>(null);
+    const [videoError, setVideoError] = useState("");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -162,25 +163,26 @@ export default function UploadedFiles({ refreshKey }: Props) {
                                     </td>
                                     <td>
                                         <div className="file-actions">
-                                    {file.mimeType.startsWith("video/") && (
-                                        <button
-                                            className="file-play"
-                                            type="button"
-                                            onClick={() =>
-                                                setPlayingFile(file)
-                                            }
-                                        >
-                                            <Play size={18} />
-                                            Play
-                                        </button>
-                                    )}
-                                    <a
-                                        className="file-download"
-                                        href={`${api.defaults.baseURL}/files/${file.id}/download`}
-                                    >
-                                        <Download size={18} />
-                                        Download
-                                    </a>
+                                            {file.mimeType.startsWith("video/") && (
+                                                <button
+                                                    className="file-play"
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setVideoError("");
+                                                        setPlayingFile(file);
+                                                    }}
+                                                >
+                                                    <Play size={18} />
+                                                    Play
+                                                </button>
+                                            )}
+                                            <a
+                                                className="file-download"
+                                                href={`${api.defaults.baseURL}/files/${file.id}/download`}
+                                            >
+                                                <Download size={18} />
+                                                Download
+                                            </a>
                                         </div>
                                     </td>
                                 </tr>
@@ -209,10 +211,24 @@ export default function UploadedFiles({ refreshKey }: Props) {
                         className="video-player"
                         controls
                         autoPlay
+                        playsInline
                         src={`${api.defaults.baseURL}/files/${playingFile.id}/stream`}
+                        onError={() =>
+                            setVideoError(
+                                "This video could not be played by your browser. For broad compatibility, use an MP4 encoded with H.264 video and AAC audio."
+                            )
+                        }
                     >
                         Your browser does not support video playback.
                     </video>
+                    {playingFile.mimeType === "video/x-matroska" && (
+                        <p className="video-player-hint">
+                            MKV playback depends on browser and codec support. H.264/AAC MP4 is recommended.
+                        </p>
+                    )}
+                    {videoError && (
+                        <p className="video-player-error">{videoError}</p>
+                    )}
                 </div>
             )}
         </div>
