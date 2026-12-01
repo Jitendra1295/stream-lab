@@ -240,3 +240,53 @@ body {
 .file-error {
     color: #dc2626;
 }
+
+.file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.file-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    background: #16a34a;
+    color: white;
+    cursor: pointer;
+}
+
+.video-player-card {
+    margin-top: 24px;
+    padding: 16px;
+    border-radius: 8px;
+    background: #0f172a;
+}
+
+.video-player-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: white;
+}
+
+.video-player-header h3 {
+    margin: 0 0 12px;
+}
+
+.video-player-header button {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+.video-player {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    background: black;
+}

@@ -236,6 +236,110 @@ async function downloadFile(req, res) {
     }
 }
 
+async function streamFile(req, res) {
+    let readable;
+
+    try {
+        const file = await getFile(req.params.id);
+        const range = req.headers.range;
+
+        res.setHeader("Accept-Ranges", "bytes");
+
+        if (!range) {
+            res.status(200);
+            res.setHeader("Content-Type", file.mimeType);
+            res.setHeader("Content-Length", file.size);
+
+            readable = fs.createReadStream(file.filePath, {
+                highWaterMark: 64 * 1024
+            });
+
+            await pipeline(readable, res);
+            return;
+        }
+
+        if (!/^bytes=\d*-\d*$/.test(range)) {
+            res.setHeader("Content-Range", `bytes */${file.size}`);
+            return res.status(416).json({
+                message: "Invalid byte range"
+            });
+        }
+
+        const [startText, endText] = range
+            .replace("bytes=", "")
+            .split("-");
+
+        let start;
+        let end;
+
+        if (startText === "") {
+            const suffixLength = Number(endText);
+
+            if (!Number.isInteger(suffixLength) || suffixLength <= 0) {
+                res.setHeader("Content-Range", `bytes */${file.size}`);
+                return res.status(416).json({
+                    message: "Invalid byte range"
+                });
+            }
+
+            start = Math.max(file.size - suffixLength, 0);
+            end = file.size - 1;
+        } else {
+            start = Number(startText);
+            end = endText === "" ? file.size - 1 : Number(endText);
+
+            if (
+                !Number.isInteger(start) ||
+                !Number.isInteger(end) ||
+                start < 0 ||
+                end < start ||
+                start >= file.size
+            ) {
+                res.setHeader("Content-Range", `bytes */${file.size}`);
+                return res.status(416).json({
+                    message: "Range not satisfiable"
+                });
+            }
+
+            end = Math.min(end, file.size - 1);
+        }
+
+        const chunkSize = end - start + 1;
+
+        res.status(206);
+        res.setHeader("Content-Type", file.mimeType);
+        res.setHeader("Content-Length", chunkSize);
+        res.setHeader("Content-Range", `bytes ${start}-${end}/${file.size}`);
+
+        readable = fs.createReadStream(file.filePath, {
+            start,
+            end,
+            highWaterMark: 64 * 1024
+        });
+
+        await pipeline(readable, res);
+    } catch (error) {
+        console.error("Video stream failed:", error);
+
+        if (res.headersSent || res.destroyed) {
+            readable?.destroy();
+            return;
+        }
+
+        res.removeHeader("Content-Length");
+        res.removeHeader("Content-Range");
+        res.removeHeader("Content-Type");
+
+        const status =
+            error.status ||
+            (error.code === "ENOENT" ? 404 : 500);
+
+        return res.status(status).json({
+            message: error.message
+        });
+    }
+}
+
 async function listFiles(req, res) {
     try {
         const files = await getAllFiles();
@@ -256,5 +360,6 @@ async function listFiles(req, res) {
 module.exports = {
     uploadFile,
     downloadFile,
+    streamFile,
     listFiles
 };

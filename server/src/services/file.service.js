@@ -78,12 +78,31 @@ async function getFile(id) {
         }
     }
 
+    const mimeByExtension = {
+        ".mp4": "video/mp4",
+        ".m4v": "video/mp4",
+        ".webm": "video/webm",
+        ".ogv": "video/ogg",
+        ".mov": "video/quicktime",
+        ".mkv": "video/x-matroska"
+    };
+
+    const inferredMimeType =
+        metadata.originalName
+            ? mimeByExtension[
+                path.extname(metadata.originalName).toLowerCase()
+            ]
+            : undefined;
+
     return {
         id,
         filePath,
         size: fileStats.size,
         originalName: metadata.originalName || id,
-        mimeType: metadata.mimeType || "application/octet-stream",
+        mimeType:
+            metadata.mimeType ||
+            inferredMimeType ||
+            "application/octet-stream",
         uploadedAt: metadata.uploadedAt || fileStats.birthtime.toISOString()
     };
 }

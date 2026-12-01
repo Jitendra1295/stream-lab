@@ -4,6 +4,7 @@ import {
     File,
     FileVideo,
     FileText,
+    Play,
     RefreshCw,
     Search
 } from "lucide-react";
@@ -55,6 +56,7 @@ export default function UploadedFiles({ refreshKey }: Props) {
     const [search, setSearch] = useState("");
     const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
+    const [playingFile, setPlayingFile] = useState<UploadedFile | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -159,13 +161,27 @@ export default function UploadedFiles({ refreshKey }: Props) {
                                         ).toLocaleString()}
                                     </td>
                                     <td>
-                                        <a
-                                            className="file-download"
-                                            href={`${api.defaults.baseURL}/files/${file.id}/download`}
+                                        <div className="file-actions">
+                                    {file.mimeType.startsWith("video/") && (
+                                        <button
+                                            className="file-play"
+                                            type="button"
+                                            onClick={() =>
+                                                setPlayingFile(file)
+                                            }
                                         >
-                                            <Download size={18} />
-                                            Download
-                                        </a>
+                                            <Play size={18} />
+                                            Play
+                                        </button>
+                                    )}
+                                    <a
+                                        className="file-download"
+                                        href={`${api.defaults.baseURL}/files/${file.id}/download`}
+                                    >
+                                        <Download size={18} />
+                                        Download
+                                    </a>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -175,6 +191,28 @@ export default function UploadedFiles({ refreshKey }: Props) {
                     {filteredFiles.length === 0 && (
                         <p>No files found.</p>
                     )}
+                </div>
+            )}
+
+            {playingFile && (
+                <div className="video-player-card">
+                    <div className="video-player-header">
+                        <h3>{playingFile.originalName}</h3>
+                        <button
+                            type="button"
+                            onClick={() => setPlayingFile(null)}
+                        >
+                            Close
+                        </button>
+                    </div>
+                    <video
+                        className="video-player"
+                        controls
+                        autoPlay
+                        src={`${api.defaults.baseURL}/files/${playingFile.id}/stream`}
+                    >
+                        Your browser does not support video playback.
+                    </video>
                 </div>
             )}
         </div>
